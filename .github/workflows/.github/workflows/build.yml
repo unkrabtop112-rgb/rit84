@@ -13,11 +13,20 @@ jobs:
 
       - name: Распаковка архива
         run: |
-          unzip -o "*.zip"
-          # Если файлы распаковались во вложенную папку, переносим их в корень
+          if ls *.zip 1> /dev/null 2>&1; then
+            unzip -o "*.zip"
+          elif ls *.7z 1> /dev/null 2>&1; then
+            7z x "*.7z" -y
+          elif ls *.rar 1> /dev/null 2>&1; then
+            unrar x -o+ "*.rar"
+          elif ls *.tar.gz 1> /dev/null 2>&1; then
+            tar -xzf *.tar.gz
+          fi
+
+          # Если файлы распаковались в подпапку, переносим их в корень
           if [ ! -f "gradlew" ]; then
-            SUBDIR=$(find . -maxdepth 2 -name "gradlew" -printf "%h\n" | head -n 1)
-            if [ -n "$SUBDIR" ]; then
+            SUBDIR=$(find . -maxdepth 3 -name "gradlew" -printf "%h\n" | head -n 1)
+            if [ -n "$SUBDIR" ] && [ "$SUBDIR" != "." ]; then
               mv "$SUBDIR"/* "$SUBDIR"/.[!.]* . 2>/dev/null || true
             fi
           fi
